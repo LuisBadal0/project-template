@@ -52,8 +52,10 @@ the files from `dist/`. Its notes are the version's `CHANGELOG.md` section,
 followed by GitHub's list of merged pull requests. CI fails when the current
 version has no dated section with at least one bullet
 (`.github/scripts/release-notes.sh`). A version that is already released is not
-published again, and `0.0.0` is never released. For an urgent fix, open the
-release pull request right after the fix merges.
+published again, and `0.0.0` is never released. Releases are immutable: once
+published, their files and tag can't change, so a mistake is fixed by releasing
+a new version. For an urgent fix, open the release pull request right after the
+fix merges.
 
 ## What not to commit
 
