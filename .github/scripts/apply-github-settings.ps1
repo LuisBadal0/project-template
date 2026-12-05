@@ -8,6 +8,10 @@ Applies the standard GitHub settings to a repository with the gh CLI.
   "Update branch" button on, head branches deleted after merging.
 - Security: Dependabot alerts and security updates; private vulnerability
   reporting on public repositories.
+- Releases: immutable, so a published release's files and tag can't change.
+- Actions: every action must be pinned to a full commit SHA, the workflow
+  token is read-only unless a workflow asks for more, and workflows can't
+  approve pull requests.
 - A "Protect main" ruleset on the default branch: no deletion, no force
   pushes, changes only through pull requests, and the required CI checks
   must pass. It applies to admins too.
@@ -76,6 +80,20 @@ Invoke-GitHub 'Dependabot security updates' PUT "repos/$Repo/automated-security-
 if ($info.visibility -eq 'public') {
     Invoke-GitHub 'Private vulnerability reporting' PUT "repos/$Repo/private-vulnerability-reporting" -Optional
 }
+Invoke-GitHub 'Immutable releases' PUT "repos/$Repo/immutable-releases" -Optional
+
+# Keep the repository's choice of allowed actions; only require SHA pinning.
+$actions = gh api "repos/$Repo/actions/permissions" | ConvertFrom-Json
+$allowedActions = if ($actions.allowed_actions) { $actions.allowed_actions } else { 'all' }
+Invoke-GitHub 'Require actions pinned to a full commit SHA' PUT "repos/$Repo/actions/permissions" @{
+    enabled              = $true
+    allowed_actions      = $allowedActions
+    sha_pinning_required = $true
+} -Optional
+Invoke-GitHub 'Read-only workflow token; workflows cannot approve pull requests' PUT "repos/$Repo/actions/permissions/workflow" @{
+    default_workflow_permissions     = 'read'
+    can_approve_pull_request_reviews = $false
+} -Optional
 
 $ruleName = 'Protect main'
 $ruleset = @{
