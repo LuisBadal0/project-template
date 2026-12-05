@@ -46,6 +46,8 @@ jobs:
           if [ "$VERSION" != "0.0.0" ]; then
             bash .github/scripts/release-notes.sh "$VERSION" > /dev/null
           fi
+      - name: Agent hooks work
+        run: bash .claude/hooks/test-hooks.sh
 
   build:
     needs: version

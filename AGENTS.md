@@ -33,10 +33,11 @@
   `REVIEW.md` to make it pass. Changes to them get their own PR.
 - After three failed rounds of fixing the same problem, stop and ask the owner.
 - Reviews follow `REVIEW.md`.
-- Hooks in `.claude/settings.json` install dependencies when a session starts
+- Hooks in `.claude/settings.json` (Claude Code) and `.codex/hooks.json`
+  (Codex) run the same scripts: they install dependencies when a session starts
   (`.claude/hooks/setup.sh`), format each edited file (`format.sh`) and run the
-  fast checks before Claude stops (`run-checks.sh`). Reading secrets and
-  force-pushing are denied there.
+  fast checks before the agent stops (`run-checks.sh`). Reading secrets and
+  force-pushing are denied in `.claude/settings.json`.
 
 ## Project
 
