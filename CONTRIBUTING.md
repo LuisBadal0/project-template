@@ -60,3 +60,10 @@ release pull request right after the fix merges.
 Credentials, tokens, keys, `.env` files, account or device data, personal
 screenshots, logs with personal data, and build output. Release files belong on
 GitHub Releases.
+
+Keep real credentials outside the project folder. `.claude/settings.json`
+denies Claude Code the obvious ways of reading secret files (its file tools and
+commands like `cat`), but a script or a search can still open them, and Codex
+has no such rules. On macOS, Linux and WSL2, Claude Code's sandbox can enforce
+this for every command (`sandbox.filesystem.denyRead`); on native Windows it
+doesn't run.

@@ -14,6 +14,10 @@
   **Unreleased** above it. Merging it publishes the release, with that section
   as its notes.
 - Never commit secrets, account data or build output.
+- Keep real secrets outside the project folder. The deny rules in
+  `.claude/settings.json` stop Claude's file tools and simple shell reads
+  (`cat`, `head`, `tail`) of secret files, but a script or a search such as
+  `grep -r` can still open them, and Codex has no such rules.
 
 ## Verification
 
