@@ -49,7 +49,9 @@ request on `chore/release-x.y.z`, titled `Release x.y.z (vx.y.z)`:
 
 When it merges, CI builds the project and publishes GitHub release `vX.Y.Z` with
 the files from `dist/`. Its notes are the version's `CHANGELOG.md` section,
-followed by GitHub's list of merged pull requests. CI fails when the current
+followed by GitHub's list of merged pull requests. On public repositories, CI
+also attests those files, so anyone can check that a download was built here:
+`gh attestation verify <file> -R <owner>/<repo>`. CI fails when the current
 version has no dated section with at least one bullet
 (`.github/scripts/release-notes.sh`). A version that is already released is not
 published again, and `0.0.0` is never released. Releases are immutable: once

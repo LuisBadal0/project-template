@@ -2,9 +2,9 @@ name: CI
 
 # Every pull request and every push to main checks the version and its
 # CHANGELOG.md section, and builds. A push to main (a merged pull request) also
-# publishes GitHub release v<version> with the files the build puts in dist/ and
-# the version's CHANGELOG.md section as its notes, unless that version is already
-# released or is 0.0.0. Releases are batched: only a release pull request bumps
+# publishes GitHub release v<version> with the files the build puts in dist/
+# (attested on public repositories) and the version's CHANGELOG.md section as its
+# notes, unless that version is already released or is 0.0.0. Releases are batched: only a release pull request bumps
 # the files listed in .github/version-files (see CONTRIBUTING.md).
 #
 # The "version" and "build" jobs are required checks on main
@@ -83,6 +83,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write # sign the release files' attestation
+      attestations: write # store it
     concurrency:
       group: release
       cancel-in-progress: false
@@ -113,6 +115,18 @@ jobs:
           pattern: release-files
           path: dist
           merge-multiple: true
+
+      # Records that these files were built by this workflow from this commit.
+      # Anyone can check a download with: gh attestation verify <file> -R <owner>/<repo>
+      # GitHub Free and Pro only offer attestations on public repositories.
+      - name: Attest release files
+        if: >-
+          steps.existing.outputs.skip == 'false' &&
+          github.event.repository.visibility == 'public' &&
+          hashFiles('dist/**') != ''
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/**
 
       - name: Publish release
         if: steps.existing.outputs.skip == 'false'
