@@ -17,10 +17,11 @@ git -C "$repo" config user.name test
 git -C "$repo" config user.email test@example.com
 git -C "$repo" commit -q --allow-empty -m init
 
-# A copy of a hook with its command set, e.g. use_hook format.sh FORMAT_COMMAND "cmd".
+# A copy of a hook with its command replaced (set or not), e.g.
+# use_hook format.sh FORMAT_COMMAND "cmd".
 use_hook() {
   awk -v name="$2" -v value="$3" '
-    index($0, name "=\"\"") == 1 { print name "=\"" value "\""; next } { print }
+    index($0, name "=\"") == 1 { print name "=\"" value "\""; next } { print }
   ' "$hooks/$1" > "$repo/.claude/hooks/$1"
 }
 # Paths as the agent sends them: Windows paths on Windows, JSON-escaped.
