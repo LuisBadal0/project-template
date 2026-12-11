@@ -35,9 +35,9 @@ change.
 
 - Branch from `main`: `feature/<name>`, `fix/<name>`, `chore/<name>` or
   `docs/<name>`, lowercase and hyphenated. One focused change per branch.
-- Open a pull request and fill in the template: **Changes**, **Checks** and
-  **Version**. CI must pass. Pull requests are squash-merged and the branch is
-  deleted.
+- Open a pull request and fill in the template: **Changes**, **Checks**
+  (including the risk and how to undo the change) and **Version**. CI must
+  pass. Pull requests are squash-merged and the branch is deleted.
 - If users will notice the change, add a bullet under **Unreleased** in
   `CHANGELOG.md`, written for them, under **Added**, **Changed**, **Fixed** or
   **Removed**. Leave the version alone.

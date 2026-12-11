@@ -39,7 +39,10 @@
   and so do updates to tests for behaviour it changes on purpose; **Checks**
   says why each existing test changed.
 - After three failed rounds of fixing the same problem, stop and ask the owner.
-- Reviews follow `REVIEW.md`.
+- Reviews follow `REVIEW.md`. Before opening a pull request, review the diff
+  with fresh context (`/code-review`, plus `/security-review` when it touches
+  credentials, network code, an updater or CI). Fix each finding, or say in
+  **Checks** why it stays.
 - Hooks in `.claude/settings.json` (Claude Code) and `.codex/hooks.json`
   (Codex) run the same scripts: they install dependencies when a session starts
   (`.claude/hooks/setup.sh`), format each edited file (`format.sh`) and run the

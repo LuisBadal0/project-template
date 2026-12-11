@@ -7,6 +7,8 @@
 
 <!-- What you ran and what it showed. Say plainly what was not tested. -->
 -
+- Risk: <!-- Low, medium or high, and what could break for the people using it. -->
+- To undo: <!-- Usually "revert this PR". Say what a revert would not undo, such as changed data or settings, or a published release. -->
 
 ## Version
 
