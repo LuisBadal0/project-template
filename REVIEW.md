@@ -17,16 +17,32 @@ that same pull request is reviewed.
   personal data in code, fixtures, logs or screenshots.
 - Scope: one focused change; `CHANGELOG.md` updated if users notice it.
 
-TODO: Add project-specific rules here as they come up, each one something a
-reviewer can see in a diff, such as "UI code never calls the network directly".
+## What failure looks like here
 
-## Findings
+TODO: The ways a change can break this project for the people using it, most
+serious first. Make each one something a reviewer can see in a diff, such as
+"UI code never calls the network directly" or "tests never use a real account".
+Flag these as **Important**.
 
-Tag each finding:
+## How to report
 
-- **Important**: must be fixed before merging.
-- **Nit**: optional improvement.
-- **Pre-existing**: a problem the change did not introduce.
+- Give each finding a file and line and the concrete case that fails: the
+  input, state or steps, and what goes wrong. A guess from a name is not a
+  finding.
+- Tag each finding:
+  - **Important**: must be fixed before merging.
+  - **Nit**: optional improvement. At most three per review.
+  - **Pre-existing**: a problem the change did not introduce. List these
+    separately; they are not the author's.
+- Start the summary with the number of **Important** findings. When there is
+  nothing to fix, say so in one line.
+- Don't repeat a finding that was already answered on the pull request.
+
+## Skip
+
+- Lockfiles, beyond their version fields.
+- Generated files.
+- Formatting that the formatter or `.editorconfig` already decides.
 
 ## Review rounds
 
