@@ -80,6 +80,7 @@ valid_json() { # python3 or python, whichever works
 
 git -C "$repo" add -A
 git -C "$repo" commit -q -m files
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
 if run_checks && [ ! -s "$tmp/out" ]; then ok "skips the checks when nothing changed"; else fail "skips the checks when nothing changed"; fi
 
 printf 'change\n' >> "$repo/src/claude.txt"
@@ -106,5 +107,27 @@ fi
 
 touch "$repo/fixed"
 if run_checks && [ ! -s "$tmp/out" ]; then ok "lets the agent stop once the checks pass"; else fail "lets the agent stop once the checks pass"; fi
+
+# Committing doesn't hide work from the checks. CI checks what is pushed.
+rm "$repo/fixed"
+git -C "$repo" add -A
+git -C "$repo" commit -q -m "break the check"
+if run_checks && grep -q '^{"decision":"block","reason":"Checks failed (.*round 1 of 3' "$tmp/out"; then
+  ok "checks commits that aren't on a remote yet"
+else
+  fail "checks commits that aren't on a remote yet"
+fi
+git -C "$repo" update-ref refs/remotes/origin/fix/broken HEAD
+if run_checks && [ ! -s "$tmp/out" ]; then ok "leaves pushed commits to CI"; else fail "leaves pushed commits to CI"; fi
+
+# A squash-merged branch: the remote deleted it, and its commits aren't on main.
+git -C "$repo" switch -q -c fix/broken
+git -C "$repo" config remote.origin.url "$tmp/none"
+git -C "$repo" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git -C "$repo" branch -q --set-upstream-to=origin/fix/broken
+git -C "$repo" update-ref -d refs/remotes/origin/fix/broken
+if run_checks && [ ! -s "$tmp/out" ]; then ok "leaves alone a merged branch that the remote deleted"; else fail "leaves alone a merged branch that the remote deleted"; fi
+git -C "$repo" switch -q --detach
+if run_checks && [ -s "$tmp/out" ]; then ok "checks unpushed commits without a branch"; else fail "checks unpushed commits without a branch"; fi
 
 [ "$failures" -eq 0 ] || { echo "$failures failed"; exit 1; }
