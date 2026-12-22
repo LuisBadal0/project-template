@@ -28,6 +28,7 @@ target/
 credentials*.json
 tokens*.json
 private/
+secrets/
 
 # Personal Claude Code settings (shared ones live in .claude/settings.json)
 .claude/settings.local.json
