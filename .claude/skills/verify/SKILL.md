@@ -10,8 +10,8 @@ as a user would, and report what you saw.
 
 ## 1. Fast checks
 
-TODO: The command for tests, lint and type checks (the same as `Test` in
-`AGENTS.md`). Run it first; fix failures before going further.
+TODO: The command for tests, lint, formatting and type checks (the same as
+`Test` in `AGENTS.md`). Run it first; fix failures before going further.
 
 ## 2. Start the project
 

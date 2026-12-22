@@ -45,9 +45,9 @@
   **Checks** why it stays.
 - Hooks in `.claude/settings.json` (Claude Code) and `.codex/hooks.json`
   (Codex) run the same scripts: they install dependencies when a session starts
-  (`.claude/hooks/setup.sh`), format each edited file (`format.sh`) and run the
-  fast checks before the agent stops (`run-checks.sh`). Reading secrets and
-  force-pushing are denied in `.claude/settings.json`.
+  (`.claude/hooks/setup.sh`) and run the fast checks before the agent stops with
+  uncommitted changes or commits it hasn't pushed (`run-checks.sh`). Reading
+  secrets and force-pushing are denied in `.claude/settings.json`.
 
 ## Project
 
