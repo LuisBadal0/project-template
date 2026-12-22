@@ -95,3 +95,4 @@ try {
         'test/none: 1 to look at', '  - NOT FULLY CHECKED: Could not read the repository: gh: Could not resolve to a Repository')
 } finally { Remove-Item -Recurse -Force $tmp }
 if ($failures) { Write-Host "$failures failed"; exit 1 }
+exit 0 # not the exit code of the last check-projects.ps1
