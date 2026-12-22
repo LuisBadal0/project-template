@@ -42,6 +42,10 @@ jobs:
         shell: bash
         run: bash .claude/hooks/test-hooks.sh
 
+      - name: Drift check works # only in the template
+        shell: pwsh
+        run: .github/scripts/test-check-projects.ps1
+
       # TODO: set up the toolchain (pinned to a SHA) and install from the lockfile, e.g.
       # - uses: actions/setup-node@<sha> # vX
       #   with: { node-version: 22, cache: npm }

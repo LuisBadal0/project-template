@@ -10,6 +10,7 @@
 > 4. In `ci.yml`, replace the placeholder test and build steps. The build step puts the files to release in `dist/`.
 > 5. Add the language's entries to `.gitignore` and its package manager to `.github/dependabot.yml`.
 > 6. Apply the standard GitHub settings once: `pwsh .github/scripts/apply-github-settings.ps1`. Without releases, add `-RequiredChecks build`. Every job that tests a pull request belongs in that list, or a failing one doesn't stop a merge; to pass several, run `./.github/scripts/apply-github-settings.ps1 -RequiredChecks build, test` from a PowerShell prompt.
+> 7. Delete `.github/scripts/check-projects.ps1`, its test `test-check-projects.ps1`, and the "Drift check works" step in `ci.yml`. They are for the template's own folder, where `pwsh .github/scripts/check-projects.ps1` says which projects have drifted from the template.
 >
 > With releases, note user-facing changes under **Unreleased** in `CHANGELOG.md`. They start at the first version above `0.0.0`: when you want one, open a release PR as `CONTRIBUTING.md` describes, and merging it makes CI publish `v<version>`.
 
