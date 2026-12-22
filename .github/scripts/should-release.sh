@@ -24,7 +24,7 @@ if git worktree add -q --detach "$dir/before" "$before" 2>/dev/null; then
 fi
 
 if [ "$previous" = "$version" ]; then
-  echo "::warning::v$version was set by an earlier push and has no release. Re-run the failed run of the push that set it, or release a new version." >&2
+  echo "::warning::v$version was set by an earlier push and has no release yet. If the run of that push failed, re-run it or release a new version." >&2
   echo false
 else
   [ -n "$previous" ] || echo "::warning::Couldn't read the version before this push ($before), so v$version is published as if this push set it." >&2
