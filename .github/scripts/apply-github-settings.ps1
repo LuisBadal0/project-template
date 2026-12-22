@@ -25,13 +25,21 @@ pwsh .github/scripts/apply-github-settings.ps1
 Applies the settings to the repository in the current folder.
 
 .EXAMPLE
-pwsh .github/scripts/apply-github-settings.ps1 -Repo LuisBadal0/LubaTV -RequiredChecks version, build -DryRun
-Shows what would change in another repository without changing it.
+pwsh .github/scripts/apply-github-settings.ps1 -RequiredChecks build
+Applies them to a project without releases, whose CI has no version job.
+
+.EXAMPLE
+./.github/scripts/apply-github-settings.ps1 -Repo LuisBadal0/LubaTV -RequiredChecks version, build -DryRun
+Shows what would change in another repository without changing it. Run it like this,
+from a PowerShell prompt, to pass several checks: "pwsh <file>" can't take a list.
 #>
+[CmdletBinding(PositionalBinding = $false)] # a stray argument is an error
 param(
     [string]$Repo,
-    # Job names in the CI workflow that must pass before merging. A matrix job
-    # reports one check per entry, such as "build (windows-latest)".
+    # Job names in the CI workflow that must pass before merging: every job that
+    # tests a pull request. A matrix job reports one check per entry, such as
+    # "build (windows-latest)". A workflow with a "paths" filter can't be required,
+    # because pull requests it skips would wait for it forever.
     [string[]]$RequiredChecks = @('version', 'build'),
     [switch]$DryRun
 )

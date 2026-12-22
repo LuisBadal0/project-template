@@ -1,16 +1,18 @@
 name: CI
 
-# Every pull request and every push to main checks the version and its
-# CHANGELOG.md section, and builds. A push to main (a merged pull request) also
-# publishes GitHub release v<version> with the files the build puts in dist/
-# (attested on public repositories) and the version's CHANGELOG.md section as its
-# notes, when that push set the version and it isn't released yet. 0.0.0 is never
-# released. Releases are batched: only a release pull request bumps the files listed
-# in .github/version-files (see CONTRIBUTING.md).
+# Every pull request and every push to main tests and builds the project.
 #
-# The "version" and "build" jobs are required checks on main
+# The jobs under "Releases" are optional; the README says how to remove them. They
+# check the version and its CHANGELOG.md section on every pull request. A push to
+# main that sets a new version (a merged release pull request) also publishes GitHub
+# release v<version>, with the files the build puts in dist/ (attested on public
+# repositories) and that section as its notes. 0.0.0 is never released. Only a
+# release pull request bumps the files listed in .github/version-files (see
+# CONTRIBUTING.md).
+#
+# The "build" and "version" jobs are required checks on main
 # (.github/scripts/apply-github-settings.ps1). Keep their names, or update the
-# script's -RequiredChecks when you rename or split them.
+# script's -RequiredChecks when you rename, split or remove them.
 
 on:
   push:
@@ -28,8 +30,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  build:
+    runs-on: ubuntu-latest # TODO: windows-latest for Windows-only projects
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Agent hooks work
+        shell: bash
+        run: bash .claude/hooks/test-hooks.sh
+
+      # TODO: set up the toolchain (pinned to a SHA) and install from the lockfile, e.g.
+      # - uses: actions/setup-node@<sha> # vX
+      #   with: { node-version: 22, cache: npm }
+      # - run: npm ci
+
+      # TODO: tests, lint, type checks and the formatter's check mode.
+      - name: Test
+        run: echo "::warning::No tests yet. Replace this step in .github/workflows/ci.yml."
+
+      - name: Build
+        shell: bash
+        run: |
+          mkdir -p dist
+          echo "::warning::No build yet. Replace this step; put the files to release in dist/."
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---- Releases: everything below is optional ----
+
   version:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.read.outputs.version }}
     steps:
@@ -50,36 +89,6 @@ jobs:
           if [ "$VERSION" != "0.0.0" ]; then
             bash .github/scripts/release-notes.sh "$VERSION" > /dev/null
           fi
-      - name: Agent hooks work
-        run: bash .claude/hooks/test-hooks.sh
-
-  build:
-    needs: version
-    runs-on: ubuntu-latest # TODO: windows-latest for Windows-only projects
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # TODO: set up the toolchain (pinned to a SHA) and install from the lockfile, e.g.
-      # - uses: actions/setup-node@<sha> # vX
-      #   with: { node-version: 22, cache: npm }
-      # - run: npm ci
-
-      - name: Test
-        run: echo "::warning::No tests yet. Replace this step in .github/workflows/ci.yml."
-
-      - name: Build
-        run: |
-          mkdir -p dist
-          echo "::warning::No build yet. Replace this step; put the files to release in dist/."
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-files
-          path: dist/
-          if-no-files-found: ignore
-          retention-days: 30
 
   decide:
     needs: [version, build]
@@ -87,6 +96,7 @@ jobs:
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.version.outputs.version != '0.0.0'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       publish: ${{ steps.decide.outputs.publish }}
     steps:
@@ -109,6 +119,7 @@ jobs:
     needs: [version, decide]
     if: needs.decide.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       id-token: write # sign the release files' attestation
