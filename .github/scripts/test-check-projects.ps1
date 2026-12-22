@@ -72,6 +72,8 @@ try {
     Edit-File drifted '.codex/hooks.json' '"Stop"' '"Other"'
     Edit-File drifted 'AGENTS.md' 'never loosens its own' 'never edits its own'
     New-Project unprotected
+    Remove-Item "$tmp/repos/test/unprotected/.github/scripts/should-release.sh"
+    Edit-File unprotected '.codex/hooks.json' '"commandWindows": "[^\n]*run-checks.sh[^\n]*\n' ''
 
     $drifted = @(
         'test/drifted: 8 to look at'
@@ -85,12 +87,15 @@ try {
         "  - 'old' is required but didn't run on recent pull requests"
     )
     $unprotected = @(
-        'test/unprotected: 2 to look at'
+        'test/unprotected: 4 to look at'
+        '  - .github/scripts/should-release.sh is missing'
+        '  - .codex/hooks.json has no hook for Stop (run-checks.sh)'
         '  - main has no required checks'
         '  - no checks ran on recent pull requests, so the required ones were not compared'
     )
     Test-Report 'says nothing about a project that matches' @('-Repo', 'test/same') 0 @('test/same: matches the template')
     Test-Report 'finds every project and what drifted' @() 1 ($drifted + 'test/same: matches the template' + $unprotected)
+    Test-Report 'has no opinion on release scripts in a project without releases' @('-Repo', 'test/drifted') 1 $drifted
     Test-Report 'says which repository it could not read' @('-Repo', 'test/none') 1 @(
         'test/none: 1 to look at', '  - NOT FULLY CHECKED: Could not read the repository: gh: Could not resolve to a Repository')
 } finally { Remove-Item -Recurse -Force $tmp }

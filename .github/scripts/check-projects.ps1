@@ -7,7 +7,7 @@ Says where the projects made from this template have drifted from it.
 Run it from the template's own folder; it compares each project's default branch on
 GitHub with the files here and changes nothing. It needs the gh CLI. It reports:
 - shared files that are missing or differ. The *_COMMAND lines of the hooks are each
-  project's own, and the release scripts only count where a project has them;
+  project's own, and the release scripts only count where a project has version.sh;
 - entries under "Secrets" in .gitignore, and deny rules and agent hooks in
   .claude/settings.json and .codex/hooks.json, that the project lacks;
 - shared rules that its AGENTS.md doesn't have, whatever their line breaks;
@@ -25,6 +25,7 @@ Checks every repository of this one's owner that has an AGENTS.md or agent hooks
 ./.github/scripts/check-projects.ps1 -Repo LuisBadal0/LubaTV, LuisBadal0/BoomPilot
 Checks only those repositories, from a PowerShell prompt.
 #>
+[CmdletBinding(PositionalBinding = $false)] # a stray argument is an error
 param([string[]]$Repo)
 
 $ErrorActionPreference = 'Stop'
@@ -58,20 +59,23 @@ $results = $Repo | ForEach-Object -ThrottleLimit 6 -Parallel {
     }
     function Get-Shared([string]$Text) { ($Text -replace '(?m)^([A-Z]+_COMMAND)=.*$', '$1=').Trim() }
     function Get-Flat([string]$Text) { $Text -replace '\s+', ' ' }
-    # "event: command" for each hook in a settings file.
+    # "event: command" for each hook in a settings file, with its Windows command and
+    # the tools it runs for.
     function Get-Hooks([string]$Text) {
         if (-not $Text) { return }
         foreach ($event in ($Text | ConvertFrom-Json).hooks.PSObject.Properties) {
-            foreach ($command in $event.Value.hooks.command) { "$($event.Name): $command" }
+            foreach ($entry in $event.Value) {
+                foreach ($hook in $entry.hooks) { "$($event.Name): $($hook.command) | $($hook.commandWindows) | $($entry.matcher)" }
+            }
         }
     }
 
     try {
-        $optional = '.github/scripts/release-notes.sh', '.github/scripts/test-release-notes.sh', '.github/scripts/version.sh'
+        $release = 'version.sh', 'release-notes.sh', 'test-release-notes.sh', 'should-release.sh', 'test-should-release.sh' | ForEach-Object { ".github/scripts/$_" }
         $shared = 'CLAUDE.md', '.claude/hooks/setup.sh', '.claude/hooks/run-checks.sh', '.claude/hooks/test-hooks.sh'
 
         # Every file in one request: f0, f1, ... in the order of $files.
-        $files = @($shared + $optional + '.gitignore', '.claude/settings.json', '.codex/hooks.json', 'AGENTS.md')
+        $files = @($shared + $release + '.gitignore', '.claude/settings.json', '.codex/hooks.json', 'AGENTS.md')
         $objects = 0..($files.Count - 1) | ForEach-Object { "f${_}: object(expression: `"HEAD:$($files[$_])`") { ... on Blob { text } }" }
         $query = "query(`$owner: String!, `$name: String!) { repository(owner: `$owner, name: `$name) { defaultBranchRef { name branchProtectionRule { requiredStatusCheckContexts } } $objects } }"
         $reply = gh api graphql -f owner=$($name.Split('/')[0]) -f name=$($name.Split('/')[1]) -f query=$query 2>&1
@@ -79,9 +83,10 @@ $results = $Repo | ForEach-Object -ThrottleLimit 6 -Parallel {
         $data = ($reply | ConvertFrom-Json).data.repository
         $branch = $data.defaultBranchRef.name
 
-        foreach ($path in $shared + $optional) {
+        $expected = if ($null -ne (Get-There $release[0])) { $shared + $release } else { $shared }
+        foreach ($path in $expected) {
             $there = Get-There $path
-            if ($null -eq $there) { if ($path -notin $optional) { $found.Add("$path is missing") } }
+            if ($null -eq $there) { $found.Add("$path is missing") }
             elseif ((Get-Shared $there) -cne (Get-Shared (Get-Here $path))) { $found.Add("$path differs") }
         }
 
