@@ -112,7 +112,7 @@ $results = $Repo | ForEach-Object -ThrottleLimit 6 -Parallel {
         foreach ($rule in 'Never commit to `main`', 'Merge only when the owner asks',
             'Never say a check passed without running it in this session',
             'first reproduce it with a', 'A change never loosens its own checks',
-            'stop and ask the owner', '`/code-review') {
+            'stop and ask the owner', 'run `/code-review high` once') {
             if (-not (Get-Flat (Get-Here 'AGENTS.md')).Contains($rule)) { throw "The template's AGENTS.md no longer says '$rule'. Update check-projects.ps1." }
             if (-not $rules.Contains($rule)) { $found.Add("AGENTS.md doesn't say '$rule'") }
         }
