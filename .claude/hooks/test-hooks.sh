@@ -80,6 +80,7 @@ valid_json() { # python3 or python, whichever works
 
 git -C "$repo" add -A
 git -C "$repo" commit -q -m files
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
 if run_checks && [ ! -s "$tmp/out" ]; then ok "skips the checks when nothing changed"; else fail "skips the checks when nothing changed"; fi
 
 printf 'change\n' >> "$repo/src/claude.txt"
@@ -106,5 +107,39 @@ fi
 
 touch "$repo/fixed"
 if run_checks && [ ! -s "$tmp/out" ]; then ok "lets the agent stop once the checks pass"; else fail "lets the agent stop once the checks pass"; fi
+
+# Committing doesn't hide work from the checks. CI checks what is pushed.
+rm "$repo/fixed"
+git -C "$repo" add -A
+git -C "$repo" commit -q -m "break the check"
+if run_checks && grep -q '^{"decision":"block","reason":"Checks failed (.*round 1 of 3' "$tmp/out"; then
+  ok "checks commits that aren't on a remote yet"
+else
+  fail "checks commits that aren't on a remote yet"
+fi
+git -C "$repo" update-ref refs/remotes/origin/fix/broken HEAD
+if run_checks && [ ! -s "$tmp/out" ]; then ok "leaves pushed commits to CI"; else fail "leaves pushed commits to CI"; fi
+
+# The skipped stop above ended that failure, so the next one starts at round 1.
+printf 'change\n' >> "$repo/src/claude.txt"
+if run_checks && grep -q 'round 1 of 3' "$tmp/out"; then ok "starts counting again after a stop with nothing to check"; else fail "starts counting again after a stop with nothing to check"; fi
+git -C "$repo" checkout -q -- src/claude.txt
+
+# A squash merge: main gets the changes as another commit, next to someone else's,
+# and the remote deletes the branch.
+branch=$(git -C "$repo" rev-parse HEAD)
+git -C "$repo" switch -q --detach refs/remotes/origin/main
+git -C "$repo" merge -q --squash "$branch" > /dev/null
+echo other > "$repo/other.txt"
+git -C "$repo" add -A
+git -C "$repo" commit -q -m "squash merge"
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+git -C "$repo" update-ref -d refs/remotes/origin/fix/broken
+git -C "$repo" switch -q --detach "$branch"
+if run_checks && [ ! -s "$tmp/out" ]; then ok "leaves alone a branch that was squash-merged"; else fail "leaves alone a branch that was squash-merged"; fi
+echo more > "$repo/more.txt"
+git -C "$repo" add -A
+git -C "$repo" commit -q -m "more work"
+if run_checks && [ -s "$tmp/out" ]; then ok "checks new commits on a squash-merged branch"; else fail "checks new commits on a squash-merged branch"; fi
 
 [ "$failures" -eq 0 ] || { echo "$failures failed"; exit 1; }
