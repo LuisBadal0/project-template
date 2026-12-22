@@ -60,8 +60,10 @@ followed by GitHub's list of merged pull requests. On public repositories, CI
 also attests those files, so anyone can check that a download was built here:
 `gh attestation verify <file> -R <owner>/<repo>`. CI fails when the current
 version has no dated section with at least one bullet
-(`.github/scripts/release-notes.sh`). A version that is already released is not
-published again, and `0.0.0` is never released. Releases are immutable: once
+(`.github/scripts/release-notes.sh`). Only the push that sets a version publishes
+it, so a failed release is published by re-running that same run, not by the next
+merge. A version that is already released is not published again, and `0.0.0` is
+never released. Releases are immutable: once
 published, their files and tag can't change, so a mistake is fixed by releasing
 a new version. For an urgent fix, open the release pull request right after the
 fix merges.

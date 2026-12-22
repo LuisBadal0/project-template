@@ -4,8 +4,9 @@ name: CI
 # CHANGELOG.md section, and builds. A push to main (a merged pull request) also
 # publishes GitHub release v<version> with the files the build puts in dist/
 # (attested on public repositories) and the version's CHANGELOG.md section as its
-# notes, unless that version is already released or is 0.0.0. Releases are batched: only a release pull request bumps
-# the files listed in .github/version-files (see CONTRIBUTING.md).
+# notes, when that push set the version and it isn't released yet. 0.0.0 is never
+# released. Releases are batched: only a release pull request bumps the files listed
+# in .github/version-files (see CONTRIBUTING.md).
 #
 # The "version" and "build" jobs are required checks on main
 # (.github/scripts/apply-github-settings.ps1). Keep their names, or update the
@@ -20,8 +21,10 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its earlier run. Each push to main has its own
+# group: in a shared one, GitHub cancels a waiting run, which could be the release's.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -43,6 +46,7 @@ jobs:
           VERSION: ${{ steps.read.outputs.version }}
         run: |
           bash .github/scripts/test-release-notes.sh
+          bash .github/scripts/test-should-release.sh
           if [ "$VERSION" != "0.0.0" ]; then
             bash .github/scripts/release-notes.sh "$VERSION" > /dev/null
           fi
@@ -77,11 +81,33 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  release:
+  decide:
     needs: [version, build]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.version.outputs.version != '0.0.0'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the commit before this push
+      - name: Decide whether this push publishes the version
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          publish=$(bash .github/scripts/should-release.sh "$VERSION" "$BEFORE")
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: [version, decide]
+    if: needs.decide.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -96,23 +122,11 @@ jobs:
       TAG: v${{ needs.version.outputs.version }}
       TITLE: ${{ github.event.repository.name }} v${{ needs.version.outputs.version }}
     steps:
-      - name: Skip versions that are already released
-        id: existing
-        run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::notice::$TAG is already released. Bump the version to publish a new release."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.existing.outputs.skip == 'false'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - if: steps.existing.outputs.skip == 'false'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-files
           path: dist
@@ -122,16 +136,12 @@ jobs:
       # Anyone can check a download with: gh attestation verify <file> -R <owner>/<repo>
       # GitHub Free and Pro only offer attestations on public repositories.
       - name: Attest release files
-        if: >-
-          steps.existing.outputs.skip == 'false' &&
-          github.event.repository.visibility == 'public' &&
-          hashFiles('dist/**') != ''
+        if: github.event.repository.visibility == 'public' && hashFiles('dist/**') != ''
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/**
 
       - name: Publish release
-        if: steps.existing.outputs.skip == 'false'
         run: |
           # Attach the files themselves, even if the build put them in subfolders.
           mapfile -t files < <(find dist -type f 2>/dev/null | sort)
