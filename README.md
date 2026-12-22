@@ -9,7 +9,7 @@
 >    - **No**, it is a site or a script: run `git rm VERSION CHANGELOG.md .github/version-files .github/scripts/version.sh .github/scripts/release-notes.sh .github/scripts/test-release-notes.sh .github/scripts/should-release.sh .github/scripts/test-should-release.sh`, and delete everything from the "Releases" line down in `ci.yml`. Then take releases out of the texts that `git grep -niE 'changelog|version|release' -- '*.md' .github` finds, and say in `AGENTS.md` that there are none.
 > 4. In `ci.yml`, replace the placeholder test and build steps. The build step puts the files to release in `dist/`.
 > 5. Add the language's entries to `.gitignore` and its package manager to `.github/dependabot.yml`.
-> 6. Apply the standard GitHub settings once: `pwsh .github/scripts/apply-github-settings.ps1`. Without releases, add `-RequiredChecks build`. Every job that tests a pull request belongs in that list, or a failing one doesn't stop a merge.
+> 6. Apply the standard GitHub settings once: `pwsh .github/scripts/apply-github-settings.ps1`. Without releases, add `-RequiredChecks build`. Every job that tests a pull request belongs in that list, or a failing one doesn't stop a merge; to pass several, run `./.github/scripts/apply-github-settings.ps1 -RequiredChecks build, test` from a PowerShell prompt.
 >
 > With releases, note user-facing changes under **Unreleased** in `CHANGELOG.md`. They start at the first version above `0.0.0`: when you want one, open a release PR as `CONTRIBUTING.md` describes, and merging it makes CI publish `v<version>`.
 
