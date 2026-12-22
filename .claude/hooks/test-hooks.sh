@@ -86,9 +86,9 @@ git -C "$repo" update-ref refs/remotes/origin/fix/broken HEAD
 if run_checks && [ ! -s "$tmp/out" ]; then ok "leaves pushed commits to CI"; else fail "leaves pushed commits to CI"; fi
 
 # The skipped stop above ended that failure, so the next one starts at round 1.
-printf 'change\n' >> "$repo/src/claude.txt"
+echo change > "$repo/change.txt"
 if run_checks && grep -q 'round 1 of 3' "$tmp/out"; then ok "starts counting again after a stop with nothing to check"; else fail "starts counting again after a stop with nothing to check"; fi
-git -C "$repo" checkout -q -- src/claude.txt
+rm "$repo/change.txt"
 
 # A squash merge: main gets the changes as another commit, next to someone else's,
 # and the remote deletes the branch.
